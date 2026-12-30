@@ -914,6 +914,7 @@
     .quick-btn.primary{animation:denyut 2.4s ease-in-out infinite}
     @keyframes denyut{50%{box-shadow:0 12px 28px -6px #3d8bfd}}
     @media (prefers-reduced-motion:reduce){.riak{display:none}button,button .ic{animation:none!important;transition:none!important}}
+    .bottom-sheet{max-height:92vh;overflow-y:auto}
   </style>
 </head>
 <body>
@@ -1179,6 +1180,10 @@
         <div class="form-group">
           <label class="form-label">Jumlah Tenor (Bulan)</label>
           <input type="number" id="debtMonths" class="form-input" placeholder="Contoh: 12" required min="1" max="60" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="debtDue">Jatuh Tempo Pertama</label>
+          <input type="date" id="debtDue" class="form-input" required />
         </div>
         <button type="submit" class="btn-submit">Buat Jadwal Cicilan</button>
       </form>
@@ -1508,6 +1513,7 @@
     }
 
     function openDebtModal() {
+      document.getElementById("debtDue").value = hariIni();
       document.getElementById("debtModal").classList.add("open");
     }
 
@@ -1575,14 +1581,16 @@
       const months = Number(document.getElementById("debtMonths").value);
 
       const monthsName = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-      const now = new Date();
+      const [thn, bln, tgl] = document.getElementById("debtDue").value.split("-").map(Number);
       const installments = [];
 
       for (let i = 0; i < months; i++) {
-        const d = new Date(now.getFullYear(), now.getMonth() + i, 12);
+        // tanggal 31 di bulan pendek dipindah ke hari terakhir bulan itu
+        const akhir = new Date(thn, bln + i, 0).getDate();
+        const d = new Date(thn, bln - 1 + i, Math.min(tgl, akhir));
         installments.push({
           no: i + 1,
-          due: `12 ${monthsName[d.getMonth()]} ${d.getFullYear()}`,
+          due: `${d.getDate()} ${monthsName[d.getMonth()]} ${d.getFullYear()}`,
           amount,
           paid: false
         });
