@@ -1199,36 +1199,9 @@
     };
 
     const DEFAULT_STATE = {
-      transactions: [
-        { id: "TX-000006", type: "IN", title: "Gaji & Transfer Bulanan", category: "Gaji & Transfer", amount: 8500000, date: "2026-12-01" },
-        { id: "TX-000005", type: "OUT", title: "Periksa Gigi & Obat", category: "Kesehatan", amount: 350000, date: "2026-12-04" },
-        { id: "TX-000004", type: "OUT", title: "Tagihan Internet & Listrik", category: "Tagihan & Utilitas", amount: 348000, date: "2026-12-05" },
-        { id: "TX-000003", type: "OUT", title: "Makan Siang & Kopi", category: "Makanan & Minuman", amount: 85000, date: "2026-12-10" },
-        { id: "TX-000002", type: "OUT", title: "Isi Daya & Transport", category: "Transportasi", amount: 50000, date: "2026-12-15" },
-        { id: "TX-000001", type: "OUT", title: "Jajan Sore", category: "Makanan & Minuman", amount: 26000, date: "2026-12-28" }
-      ],
-      budgets: {
-        "Makanan & Minuman": 1500000,
-        "Tagihan & Utilitas": 1000000,
-        "Kesehatan": 750000,
-        "Transportasi": 500000,
-        "Hiburan": 400000,
-        "Lain-lain": 300000
-      },
-      debts: [
-        {
-          id: "DEBT-1",
-          name: "Cicilan Motor",
-          installments: [
-            { no: 1, due: "12 Nov 2026", amount: 133900, paid: true },
-            { no: 2, due: "12 Des 2026", amount: 133900, paid: false },
-            { no: 3, due: "12 Jan 2027", amount: 133900, paid: false },
-            { no: 4, due: "12 Feb 2027", amount: 133900, paid: false },
-            { no: 5, due: "12 Mar 2027", amount: 133900, paid: false },
-            { no: 6, due: "12 Apr 2027", amount: 133900, paid: false }
-          ]
-        }
-      ]
+      transactions: [],
+      budgets: {"Makanan & Minuman": 0, "Tagihan & Utilitas": 0, "Kesehatan": 0, "Transportasi": 0, "Hiburan": 0, "Lain-lain": 0},
+      debts: []
     };
 
     let state = loadState();
@@ -1373,11 +1346,11 @@
       const budgetEl = document.getElementById("budgetList");
       const batas = Object.values(state.budgets).reduce((a, b) => a + b, 0);
       const pakai = Object.keys(state.budgets).reduce((a, k) => a + (catTotals[k] || 0), 0);
-      const totalBudget = `<div class="ringkas"><small>${pakai > batas ? "Lewat dari total budget" : "Sisa budget"}</small><b>${formatRp(Math.abs(batas - pakai))}</b><span>Terpakai ${formatRp(pakai)} dari ${formatRp(batas)}</span></div>`;
+      const totalBudget = `<div class="ringkas"><small>${batas && pakai > batas ? "Lewat dari total budget" : "Sisa budget"}</small><b>${formatRp(batas ? Math.abs(batas - pakai) : 0)}</b><span>Terpakai ${formatRp(pakai)} dari ${formatRp(batas)}</span></div>`;
       budgetEl.innerHTML = totalBudget + Object.entries(state.budgets).map(([cat, limit]) => {
         const spent = catTotals[cat] || 0;
-        const pct = Math.min(100, Math.round((spent / limit) * 100));
-        const over = spent > limit;
+        const pct = limit ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
+        const over = limit > 0 && spent > limit;
         const meta = CAT_META[cat] || CAT_META["Lain-lain"];
         const barColor = over ? "#dc2626" : meta.color;
         return `
@@ -1389,7 +1362,7 @@
             <div class="progress-bg">
               <div class="progress-fill" style="width:${pct}%; background:${barColor};"></div>
             </div>
-            <div class="sisa ${over ? 'lewat' : ''}">${over ? "Lewat " + formatRp(spent - limit) : "Sisa " + formatRp(limit - spent)}</div>
+            <div class="sisa ${over ? 'lewat' : ''}">${!limit ? "Belum diatur" : over ? "Lewat " + formatRp(spent - limit) : "Sisa " + formatRp(limit - spent)}</div>
           </div>
         `;
       }).join("");
@@ -1505,7 +1478,7 @@
       document.querySelector(".debt-hero").classList.toggle("banyak", banyak);
       document.querySelector(".debt-hero").classList.toggle("sedikit", totalRemaining > 0 && !banyak);
       document.querySelector(".debt-hero-label").textContent = banyak ? "Total Sisa Hutang (banyak!)" : "Total Sisa Hutang Aktif";
-      const overallPct = totalAll > 0 ? Math.round(((totalAll - totalRemaining) / totalAll) * 100) : 100;
+      const overallPct = totalAll > 0 ? Math.round(((totalAll - totalRemaining) / totalAll) * 100) : 0;
       document.getElementById("debtProgressLabel").textContent = `Progress pelunasan: ${overallPct}%`;
       document.getElementById("debtContainer").innerHTML = html || `<div class="card" style="text-align:center;color:var(--slate-500);font-size:13px;">Tidak ada cicilan aktif</div>`;
     }
@@ -1655,12 +1628,12 @@
     }
 
     function resetDemoData() {
-      tanya("Kembalikan data ke contoh awal?", () => {
+      tanya("Hapus semua data dan mulai dari nol?", () => {
         state = JSON.parse(JSON.stringify(DEFAULT_STATE));
         try { persistState(); } catch (e) {}
         bulanSiap = false;
         renderAll();
-        showToast("Data direset ke awal");
+        showToast("Semua data dikosongkan");
       });
     }
 
